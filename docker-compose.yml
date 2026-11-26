@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: job-helper-db
+    environment:
+      # Local development only. Not a real secret.
+      POSTGRES_USER: jobhelper
+      POSTGRES_PASSWORD: jobhelper
+      POSTGRES_DB: jobhelper
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
