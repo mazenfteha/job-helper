@@ -9,7 +9,7 @@
 - [x] **S0-4** `.env.example` with `GEMINI_API_KEY`, `GEMINI_MODEL`, `DATABASE_URL`. `src/lib/env.ts` checks these with Zod and fails fast. *Owner: Claude*
 - [x] **S0-5** `docker-compose.yml` with Postgres. Check it with `docker compose up -d`. *Owner: Claude* (no tables yet. Those come in Sprint 5.)
 - [x] **S0-6** Install `@google/genai` and `zod`. *Owner: Claude*
-- [ ] **S0-7** Put your CV in `data/cv.md` as plain text. *Owner: **You***
+- [x] **S0-7** Put your CV in `data/cv.md` as plain text. *Owner: **You***
 - [x] **S0-8** Get a Gemini API key from Google AI Studio, put it in `.env` (never commit it). *Owner: **You***
 - [x] **S0-9** Update the "Commands" section of CLAUDE.md. *Owner: Claude*
 

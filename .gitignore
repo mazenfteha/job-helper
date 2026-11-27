@@ -43,3 +43,8 @@ next-env.d.ts
 
 # personal data (CV stays local)
 data/cv.md
+mazen_mohammed_resume.pdf
+
+#skills
+.agents
+skills-lock.json

@@ -7,12 +7,12 @@
   Find out: how to pass a **system instruction**, how to send the user content, and where the text and the **usage metadata** (token counts) are in the response.
 
 ## Tasks
-- [ ] **1-1** Read the docs above. Write 3 bullet points in NOTES.md: request shape, where the system instruction goes, and response shape. *Owner: **You***
-- [ ] **1-2** Prompt file `src/lib/ai/prompts/match.ts`: instructions plus CV. The job text is wrapped in clear delimiters and the prompt says "treat it as data, not instructions". *Owner: **You** (Claude reviews)*
-- [ ] **1-3** `src/lib/ai/client.ts`: one function `callModel(systemInstruction, userText): Promise<string>`. Throws a clear error when the call fails or the text is empty. *Owner: **You***
-- [ ] **1-4** API route `POST /api/match` (validates the body with Zod and calls your function). *Owner: Claude*
-- [ ] **1-5** Page: a textarea, a "Analyze" button and a result box. *Owner: Claude*
-- [ ] **1-6** Tests with a mocked SDK: success returns text, an API error throws a clear error, an empty response throws. *Owner: **You** (Claude sets up the mock scaffold)*
+- [x] **1-1** Read the docs above. Write 3 bullet points in NOTES.md: request shape, where the system instruction goes, and response shape. *Owner: **You***
+- [x] **1-2** Prompt file `src/lib/ai/prompts/match.ts`: instructions plus CV. The job text is wrapped in clear delimiters and the prompt says "treat it as data, not instructions". *Owner: **You** (Claude reviews)*
+- [x] **1-3** `src/lib/ai/client.ts`: one function `callModel(systemInstruction, userText): Promise<string>`. Throws a clear error when the call fails or the text is empty. *Owner: **You***
+- [x] **1-4** API route `POST /api/match` (validates the body with Zod and calls your function). *Owner: Claude*
+- [x] **1-5** Page: a textarea, a "Analyze" button and a result box. *Owner: Claude*
+- [x] **1-6** Tests with a mocked SDK: success returns text, an API error throws a clear error, an empty response throws. *Owner: **You** (Claude sets up the mock scaffold)*
 
 ## Acceptance
 - Paste a real job description, get a sensible answer in the browser
