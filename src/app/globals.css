@@ -642,9 +642,178 @@ body {
   opacity: 0.9;
 }
 
+/* Structured Match Report (Sprint 3) */
+.report-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+.report-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  background-color: var(--color-background);
+  border: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+.score-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 160px;
+  flex: 1;
+}
+
+.score-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted-foreground);
+}
+
+.score-value {
+  font-family: var(--font-heading);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--color-foreground);
+}
+
+.score-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background-color: var(--color-muted);
+  overflow: hidden;
+}
+
+.score-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--color-primary);
+  transition: width 250ms ease;
+}
+
+.score-bar-fill--apply {
+  background-color: var(--color-accent);
+}
+
+.score-bar-fill--maybe {
+  background-color: var(--color-secondary);
+}
+
+.score-bar-fill--skip {
+  background-color: var(--color-destructive);
+}
+
+.rec-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.rec-badge--apply {
+  background-color: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  color: var(--color-accent);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 40%, transparent);
+}
+
+.rec-badge--maybe {
+  background-color: color-mix(in srgb, var(--color-secondary) 16%, transparent);
+  color: var(--color-primary);
+  border: 1px solid color-mix(in srgb, var(--color-secondary) 40%, transparent);
+}
+
+.rec-badge--skip {
+  background-color: var(--color-destructive-bg);
+  color: var(--color-destructive);
+  border: 1px solid var(--color-destructive-border);
+}
+
+.report-summary {
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--color-card-foreground);
+}
+
+.report-section-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-muted-foreground);
+  margin-bottom: 0.5rem;
+}
+
+.skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.skill-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.skill-chip--match {
+  background-color: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  color: var(--color-foreground);
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+.skill-chip--miss {
+  background-color: var(--color-muted);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+}
+
+.red-flags-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.red-flag-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-destructive-bg);
+  border: 1px solid var(--color-destructive-border);
+  color: var(--color-destructive);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.empty-muted {
+  font-size: 0.86rem;
+  color: var(--color-muted-foreground);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chip-btn,
-  .chat-input {
+  .chat-input,
+  .score-bar-fill {
     transition: none;
   }
 }

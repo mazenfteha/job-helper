@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { MatchAnalysis } from "@/lib/ai/schemas/match";
 
 const MIN_CHARS = 50;
 const MAX_CHARS = 15000;
@@ -36,9 +37,27 @@ Nice to have:
 - Experience integrating LLM / AI model APIs
 - Load testing with k6`;
 
+const RECOMMENDATION_LABELS: Record<MatchAnalysis["recommendation"], string> = {
+  apply: "Apply",
+  maybe: "Maybe",
+  skip: "Skip",
+};
+
+function formatReportForCopy(report: MatchAnalysis): string {
+  return [
+    `Match Score: ${report.score}/100 (${RECOMMENDATION_LABELS[report.recommendation]})`,
+    "",
+    `Summary: ${report.summary}`,
+    "",
+    `Matching Skills: ${report.matchingSkills.join(", ") || "None"}`,
+    `Missing Skills: ${report.missingSkills.join(", ") || "None"}`,
+    `Red Flags: ${report.redFlags.join("; ") || "None"}`,
+  ].join("\n");
+}
+
 export default function Home() {
   const [jobDescription, setJobDescription] = useState("");
-  const [result, setResult] = useState("");
+  const [result, setResult] = useState<MatchAnalysis | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -51,14 +70,15 @@ export default function Home() {
   const abortControllerRef = useRef<AbortController | null>(null);
 
   const trimmedLength = jobDescription.trim().length;
-  const hasValidJob = trimmedLength >= MIN_CHARS && jobDescription.length <= MAX_CHARS;
+  const hasValidJob =
+    trimmedLength >= MIN_CHARS && jobDescription.length <= MAX_CHARS;
   const canSubmit = !loading && hasValidJob;
 
   async function handleAnalyze() {
     if (!canSubmit) return;
 
     setError("");
-    setResult("");
+    setResult(null);
     setCopied(false);
     setLoading(true);
 
@@ -76,7 +96,7 @@ export default function Home() {
         return;
       }
 
-      setResult(data.result);
+      setResult(data.result as MatchAnalysis);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Network error");
     } finally {
@@ -93,7 +113,7 @@ export default function Home() {
 
   async function handleCopy() {
     if (!result) return;
-    await navigator.clipboard.writeText(result);
+    await navigator.clipboard.writeText(formatReportForCopy(result));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -107,7 +127,6 @@ export default function Home() {
       ...messages,
       { role: "user", text: trimmed },
     ];
-    // Add an empty model turn that we will append streamed deltas into
     setMessages([...nextMessages, { role: "model", text: "" }]);
     setChatInput("");
     setChatStreaming(true);
@@ -145,7 +164,6 @@ export default function Home() {
 
         buffer += decoder.decode(value, { stream: true });
         const frames = buffer.split("\n\n");
-        // Keep the last partial frame in the buffer until the next chunk arrives
         buffer = frames.pop() ?? "";
 
         for (const frame of frames) {
@@ -171,11 +189,9 @@ export default function Home() {
       }
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
-        // User intentionally stopped streaming
         return;
       }
       setChatError(err instanceof Error ? err.message : "Streaming failed");
-      // Remove empty trailing model placeholder if nothing was streamed
       setMessages((prev) => {
         const last = prev[prev.length - 1];
         if (last && last.role === "model" && last.text === "") {
@@ -197,8 +213,6 @@ export default function Home() {
     e.preventDefault();
     void sendChatMessage(chatInput);
   }
-
-  const wordCount = result ? result.trim().split(/\s+/).length : 0;
 
   return (
     <>
@@ -224,7 +238,7 @@ export default function Home() {
             <div>
               <h1 className="brand-title">Job Helper</h1>
               <p className="brand-subtitle">
-                Honest CV-to-job match analysis &amp; streaming Q&amp;A
+                Structured CV-to-job match report &amp; streaming Q&amp;A
               </p>
             </div>
           </div>
@@ -280,6 +294,7 @@ export default function Home() {
                     onClick={() => {
                       setJobDescription("");
                       setError("");
+                      setResult(null);
                       setMessages([]);
                       setChatError("");
                     }}
@@ -371,7 +386,7 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Right Column: Match Analysis Output */}
+          {/* Right Column: Structured Match Report */}
           <section
             className="card result-panel"
             aria-labelledby="result-heading"
@@ -393,18 +408,17 @@ export default function Home() {
                   <path d="M3 3v18h18" />
                   <path d="m19 9-5 5-4-4-3 3" />
                 </svg>
-                Match Analysis
+                Match Report
               </h2>
 
               {result && (
                 <div className="card-actions">
-                  <span className="word-badge">{wordCount} words</span>
                   <button
                     type="button"
                     className="btn btn-secondary"
                     onClick={handleCopy}
                   >
-                    {copied ? "Copied" : "Copy"}
+                    {copied ? "Copied" : "Copy report"}
                   </button>
                 </div>
               )}
@@ -447,7 +461,7 @@ export default function Home() {
                   >
                     <path d="M21 12a9 9 0 1 1-6.219-8.56" />
                   </svg>
-                  <span>Comparing requirements against your CV...</span>
+                  <span>Validating structured match report...</span>
                 </div>
                 <div className="skeleton-line skeleton-line--med" />
                 <div className="skeleton-line skeleton-line--full" />
@@ -458,13 +472,107 @@ export default function Home() {
               </div>
             )}
 
-            {!loading && result && <div className="result-body">{result}</div>}
+            {!loading && result && (
+              <div className="report-stack">
+                {/* Score & Recommendation */}
+                <div className="report-hero">
+                  <div className="score-block">
+                    <span className="score-label">Match Score</span>
+                    <span className="score-value">{result.score} / 100</span>
+                    <div
+                      className="score-bar-track"
+                      role="progressbar"
+                      aria-valuenow={result.score}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                    >
+                      <div
+                        className={`score-bar-fill score-bar-fill--${result.recommendation}`}
+                        style={{ width: `${result.score}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <span
+                    className={`rec-badge rec-badge--${result.recommendation}`}
+                  >
+                    {RECOMMENDATION_LABELS[result.recommendation]}
+                  </span>
+                </div>
+
+                {/* Summary */}
+                <div>
+                  <h3 className="report-section-title">Summary</h3>
+                  <p className="report-summary">{result.summary}</p>
+                </div>
+
+                {/* Matching Skills */}
+                <div>
+                  <h3 className="report-section-title">
+                    Matching Skills ({result.matchingSkills.length})
+                  </h3>
+                  {result.matchingSkills.length > 0 ? (
+                    <div className="skill-chips">
+                      {result.matchingSkills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="skill-chip skill-chip--match"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="empty-muted">No matching skills listed.</p>
+                  )}
+                </div>
+
+                {/* Missing Skills */}
+                <div>
+                  <h3 className="report-section-title">
+                    Missing Skills ({result.missingSkills.length})
+                  </h3>
+                  {result.missingSkills.length > 0 ? (
+                    <div className="skill-chips">
+                      {result.missingSkills.map((skill) => (
+                        <span
+                          key={skill}
+                          className="skill-chip skill-chip--miss"
+                        >
+                          {skill}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="empty-muted">No missing skills identified.</p>
+                  )}
+                </div>
+
+                {/* Red Flags */}
+                <div>
+                  <h3 className="report-section-title">
+                    Red Flags ({result.redFlags.length})
+                  </h3>
+                  {result.redFlags.length > 0 ? (
+                    <ul className="red-flags-list">
+                      {result.redFlags.map((flag) => (
+                        <li key={flag} className="red-flag-item">
+                          {flag}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="empty-muted">No red flags detected.</p>
+                  )}
+                </div>
+              </div>
+            )}
 
             {!loading && !result && (
               <div className="empty-state">
                 <p className="empty-lead">
-                  Your fit assessment will appear here. The model compares the
-                  posting against your CV without inflating your match.
+                  Your structured fit report will appear here—validated with Zod
+                  before it ever reaches the screen.
                 </p>
 
                 <ol className="steps-list">
@@ -481,20 +589,20 @@ export default function Home() {
                   <li className="step-item">
                     <span className="step-badge">2</span>
                     <div>
-                      <div className="step-title">Isolated data evaluation</div>
+                      <div className="step-title">Schema-validated JSON</div>
                       <div className="step-desc">
-                        Job text is wrapped in delimiters and treated strictly as
-                        data.
+                        Gemini returns structured JSON checked by Zod (with 1
+                        automatic retry on error).
                       </div>
                     </div>
                   </li>
                   <li className="step-item">
                     <span className="step-badge">3</span>
                     <div>
-                      <div className="step-title">Honest fit breakdown</div>
+                      <div className="step-title">Actionable report</div>
                       <div className="step-desc">
-                        See matching skills, missing gaps, concerns, and overall
-                        fit.
+                        Review your 0–100 score, matching/missing skills, red
+                        flags, and apply recommendation.
                       </div>
                     </div>
                   </li>
@@ -611,7 +719,17 @@ export default function Home() {
           )}
 
           <form className="chat-form" onSubmit={handleChatSubmit}>
-            <label htmlFor="chat-input" className="field-label" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+            <label
+              htmlFor="chat-input"
+              className="field-label"
+              style={{
+                position: "absolute",
+                width: 1,
+                height: 1,
+                overflow: "hidden",
+                clip: "rect(0 0 0 0)",
+              }}
+            >
               Ask a follow-up question
             </label>
             <input

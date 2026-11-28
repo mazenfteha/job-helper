@@ -1,21 +1,21 @@
 import { GoogleGenAI } from "@google/genai";
 import { getEnv } from "../env";
 
+export interface CallModelOptions {
+  responseMimeType?: string;
+  responseJsonSchema?: Record<string, unknown>;
+}
+
 /**
- * Calls the Gemini model with a system instruction and user text.
- *
- * How it works:
- * - GoogleGenAI reads the API key. We pass it explicitly from our env helper.
- * - `ai.models.generateContent` sends a single request (no streaming yet — that's Sprint 2).
- * - `config.systemInstruction` holds persistent context (CV + analysis rules).
- * - `contents` is the user's input (the job description).
- * - We log token usage so you can track cost later (Sprint 6 makes this formal).
+ * Calls the Gemini model with a system instruction, user text, and optional
+ * structured output settings.
  *
  * @throws Error if the API call fails or the response text is empty.
  */
 export async function callModel(
   systemInstruction: string,
-  userText: string
+  userText: string,
+  options?: CallModelOptions
 ): Promise<string> {
   const env = getEnv();
 
@@ -26,6 +26,12 @@ export async function callModel(
     contents: userText,
     config: {
       systemInstruction,
+      ...(options?.responseMimeType
+        ? { responseMimeType: options.responseMimeType }
+        : {}),
+      ...(options?.responseJsonSchema
+        ? { responseJsonSchema: options.responseJsonSchema }
+        : {}),
     },
   });
 

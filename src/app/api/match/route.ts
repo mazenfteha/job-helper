@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { callModel } from "@/lib/ai/client";
-import { MATCH_SYSTEM_INSTRUCTION, formatJobInput } from "@/lib/ai/prompts/match";
+import { analyzeMatch, ModelOutputError } from "@/lib/ai/analyze";
 
 /**
  * Request body schema: requires a non-empty job description string.
@@ -19,19 +18,21 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
-    // Validate the request body
     const parsed = matchRequestSchema.safeParse(body);
     if (!parsed.success) {
       const errors = parsed.error.issues.map((i) => i.message).join("; ");
       return NextResponse.json({ error: errors }, { status: 400 });
     }
 
-    const userInput = formatJobInput(parsed.data.jobDescription);
-    const result = await callModel(MATCH_SYSTEM_INSTRUCTION, userInput);
+    const result = await analyzeMatch(parsed.data.jobDescription);
 
     return NextResponse.json({ result });
   } catch (error) {
     console.error("[POST /api/match] Error:", error);
+
+    if (error instanceof ModelOutputError) {
+      return NextResponse.json({ error: error.message }, { status: 502 });
+    }
 
     const message =
       error instanceof Error ? error.message : "An unexpected error occurred";
