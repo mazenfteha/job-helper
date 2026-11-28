@@ -23,7 +23,7 @@ Always check the docs before writing provider code. SDK details change.
 |---|---|---|---|
 | 0 | Setup (no AI) | [sprint-0-setup.md](sprints/sprint-0-setup.md) | ✅ Done |
 | 1 | First model call | [sprint-1-model-call.md](sprints/sprint-1-model-call.md) | ✅ Done |
-| 2 | Streaming chat | [sprint-2-streaming.md](sprints/sprint-2-streaming.md) | ☐ |
+| 2 | Streaming chat | [sprint-2-streaming.md](sprints/sprint-2-streaming.md) | ✅ Done |
 | 3 | Structured output | [sprint-3-structured-output.md](sprints/sprint-3-structured-output.md) | ☐ |
 | 4 | Evals | [sprint-4-evals.md](sprints/sprint-4-evals.md) | ☐ |
 | 5 | Tool calling | [sprint-5-tool-calling.md](sprints/sprint-5-tool-calling.md) | ☐ |

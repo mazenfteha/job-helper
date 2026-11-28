@@ -1,9 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 const MIN_CHARS = 50;
 const MAX_CHARS = 15000;
+
+interface ChatMessage {
+  role: "user" | "model";
+  text: string;
+}
+
+type SseEvent =
+  | { type: "delta"; text: string }
+  | { type: "done" }
+  | { type: "error"; message: string };
+
+const SUGGESTED_QUESTIONS = [
+  "What are my biggest gaps for this role?",
+  "Give me 3 likely interview questions based on this job",
+  "How should I tailor my CV summary for this posting?",
+];
 
 const SAMPLE_JOB = `Senior Backend Engineer (Node.js / TypeScript)
 
@@ -27,9 +43,16 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Follow-up chat state (Sprint 2)
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatStreaming, setChatStreaming] = useState(false);
+  const [chatError, setChatError] = useState("");
+  const abortControllerRef = useRef<AbortController | null>(null);
+
   const trimmedLength = jobDescription.trim().length;
-  const canSubmit =
-    !loading && trimmedLength >= MIN_CHARS && jobDescription.length <= MAX_CHARS;
+  const hasValidJob = trimmedLength >= MIN_CHARS && jobDescription.length <= MAX_CHARS;
+  const canSubmit = !loading && hasValidJob;
 
   async function handleAnalyze() {
     if (!canSubmit) return;
@@ -75,6 +98,106 @@ export default function Home() {
     setTimeout(() => setCopied(false), 2000);
   }
 
+  async function sendChatMessage(textToSend: string) {
+    const trimmed = textToSend.trim();
+    if (!trimmed || !hasValidJob || chatStreaming) return;
+
+    setChatError("");
+    const nextMessages: ChatMessage[] = [
+      ...messages,
+      { role: "user", text: trimmed },
+    ];
+    // Add an empty model turn that we will append streamed deltas into
+    setMessages([...nextMessages, { role: "model", text: "" }]);
+    setChatInput("");
+    setChatStreaming(true);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobText: jobDescription,
+          messages: nextMessages,
+        }),
+        signal: controller.signal,
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+
+      if (!response.body) {
+        throw new Error("Response body is empty");
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const frames = buffer.split("\n\n");
+        // Keep the last partial frame in the buffer until the next chunk arrives
+        buffer = frames.pop() ?? "";
+
+        for (const frame of frames) {
+          if (!frame.startsWith("data: ")) continue;
+          const event = JSON.parse(frame.slice(6)) as SseEvent;
+
+          if (event.type === "delta") {
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last && last.role === "model") {
+                updated[updated.length - 1] = {
+                  ...last,
+                  text: last.text + event.text,
+                };
+              }
+              return updated;
+            });
+          } else if (event.type === "error") {
+            throw new Error(event.message);
+          }
+        }
+      }
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        // User intentionally stopped streaming
+        return;
+      }
+      setChatError(err instanceof Error ? err.message : "Streaming failed");
+      // Remove empty trailing model placeholder if nothing was streamed
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (last && last.role === "model" && last.text === "") {
+          return prev.slice(0, -1);
+        }
+        return prev;
+      });
+    } finally {
+      abortControllerRef.current = null;
+      setChatStreaming(false);
+    }
+  }
+
+  function handleStopStreaming() {
+    abortControllerRef.current?.abort();
+  }
+
+  function handleChatSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void sendChatMessage(chatInput);
+  }
+
   const wordCount = result ? result.trim().split(/\s+/).length : 0;
 
   return (
@@ -101,7 +224,7 @@ export default function Home() {
             <div>
               <h1 className="brand-title">Job Helper</h1>
               <p className="brand-subtitle">
-                Honest CV-to-job match analysis powered by Gemini
+                Honest CV-to-job match analysis &amp; streaming Q&amp;A
               </p>
             </div>
           </div>
@@ -146,7 +269,7 @@ export default function Home() {
                     setJobDescription(SAMPLE_JOB);
                     setError("");
                   }}
-                  disabled={loading}
+                  disabled={loading || chatStreaming}
                 >
                   Load sample
                 </button>
@@ -157,8 +280,10 @@ export default function Home() {
                     onClick={() => {
                       setJobDescription("");
                       setError("");
+                      setMessages([]);
+                      setChatError("");
                     }}
-                    disabled={loading}
+                    disabled={loading || chatStreaming}
                   >
                     Clear
                   </button>
@@ -378,6 +503,150 @@ export default function Home() {
             )}
           </section>
         </div>
+
+        {/* Full-Width Follow-up Streaming Chat (Sprint 2) */}
+        <section
+          className="card chat-section"
+          aria-labelledby="chat-heading"
+          aria-live="polite"
+        >
+          <div className="card-header">
+            <h2 id="chat-heading" className="card-title">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              Follow-up Chat (Streaming)
+            </h2>
+
+            {messages.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setMessages([]);
+                  setChatError("");
+                }}
+                disabled={chatStreaming}
+              >
+                Clear chat
+              </button>
+            )}
+          </div>
+
+          <div className="chat-suggestions">
+            {SUGGESTED_QUESTIONS.map((question) => (
+              <button
+                key={question}
+                type="button"
+                className="chip-btn"
+                onClick={() => void sendChatMessage(question)}
+                disabled={!hasValidJob || chatStreaming}
+              >
+                {question}
+              </button>
+            ))}
+          </div>
+
+          <div className="chat-messages">
+            {messages.length === 0 ? (
+              <p className="chat-empty">
+                {hasValidJob
+                  ? "Ask a follow-up question below or pick a suggestion above to stream an answer."
+                  : "Paste a job description above (at least 50 characters) to unlock follow-up chat."}
+              </p>
+            ) : (
+              messages.map((msg, idx) => (
+                <div
+                  key={idx}
+                  className={`chat-bubble ${
+                    msg.role === "user"
+                      ? "chat-bubble--user"
+                      : "chat-bubble--model"
+                  }`}
+                >
+                  <div className="chat-role">
+                    {msg.role === "user" ? "You" : "Assistant"}
+                  </div>
+                  <div>
+                    {msg.text ||
+                      (chatStreaming && idx === messages.length - 1
+                        ? "Thinking..."
+                        : "")}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {chatError && (
+            <div className="alert-error" role="alert">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{ flexShrink: 0, marginTop: 2 }}
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{chatError}</span>
+            </div>
+          )}
+
+          <form className="chat-form" onSubmit={handleChatSubmit}>
+            <label htmlFor="chat-input" className="field-label" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
+              Ask a follow-up question
+            </label>
+            <input
+              id="chat-input"
+              type="text"
+              className="chat-input"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              placeholder={
+                hasValidJob
+                  ? "Ask about gaps, interview prep, or CV tailoring..."
+                  : "Paste a job description above first..."
+              }
+              disabled={!hasValidJob || chatStreaming}
+            />
+
+            {chatStreaming ? (
+              <button
+                type="button"
+                className="btn btn-danger"
+                onClick={handleStopStreaming}
+              >
+                Stop
+              </button>
+            ) : (
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={!hasValidJob || chatInput.trim().length === 0}
+              >
+                Send
+              </button>
+            )}
+          </form>
+        </section>
       </main>
     </>
   );

@@ -8,12 +8,12 @@
 - MDN Server-sent events: https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events
 
 ## Tasks
-- [ ] **2-1** Read the docs. Note down: what one stream chunk looks like, and how history (user and model turns) is passed. *Owner: **You***
-- [ ] **2-2** `src/lib/ai/stream.ts`: take the Gemini stream and produce SSE lines (`data: {...}\n\n`), with a final `done` event and an `error` event on failure. *Owner: **You***
-- [ ] **2-3** `POST /api/chat`: takes `{ jobText, messages[] }`, returns a `ReadableStream` with `Content-Type: text/event-stream`. *Owner: **You** (Claude reviews)*
-- [ ] **2-4** Handle the client disconnecting: when the request is aborted, stop reading from Gemini. *Owner: **You***
-- [ ] **2-5** Chat UI: message list and input, reads the stream with `fetch` plus a reader, and adds text as it arrives. *Owner: Claude*
-- [ ] **2-6** Tests: the stream helper emits text chunks then `done`, and emits `error` if the source throws partway through. *Owner: **You***
+- [x] **2-1** Read the docs. Note down: what one stream chunk looks like, and how history (user and model turns) is passed. *Owner: **You***
+- [x] **2-2** `src/lib/ai/stream.ts`: take the Gemini stream and produce SSE lines (`data: {...}\n\n`), with a final `done` event and an `error` event on failure. *Owner: **You***
+- [x] **2-3** `POST /api/chat`: takes `{ jobText, messages[] }`, returns a `ReadableStream` with `Content-Type: text/event-stream`. *Owner: **You** (Claude reviews)*
+- [x] **2-4** Handle the client disconnecting: when the request is aborted, stop reading from Gemini. *Owner: **You***
+- [x] **2-5** Chat UI: message list and input, reads the stream with `fetch` plus a reader, and adds text as it arrives. *Owner: Claude*
+- [x] **2-6** Tests: the stream helper emits text chunks then `done`, and emits `error` if the source throws partway through. *Owner: **You***
 
 ## Acceptance
 - Text appears word by word in the browser
