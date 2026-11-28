@@ -20,3 +20,11 @@ One entry per stage: what broke, what surprised me, what I learned.
 - **Stream chunk shape:** `ai.models.generateContentStream(...)` returns an `AsyncGenerator` you iterate with `for await (const chunk of stream)`. Each `chunk.text` holds the next piece of generated text (and the final chunk carries `usageMetadata`).
 - **Multi-turn history:** Gemini is stateless—it forgets previous turns unless you pass the full `contents` array each time as `{ role: "user" | "model", parts: [{ text }] }[]`.
 - **Server-Sent Events (SSE):** Plain HTTP response with `Content-Type: text/event-stream`. Each event is formatted as `data: <json>\n\n`, read incrementally in the browser via `fetch` + `response.body.getReader()`.
+
+## Sprint 4: Evals
+
+### Task 4-6: Baseline run
+- **2026-11-28 | `gemini-3.5-flash-lite` | 13/18 passed (72%)**
+  - Strong fits (5/5), weak fits (5/5), and 2/3 adversarial cases passed.
+  - Case 16 hit `429 RESOURCE_EXHAUSTED` (15 RPM free-tier limit) because `evals/run.ts` had no delay between cases.
+  - All 4 failing borderline cases scored too harshly (15–40 `skip`) because the prompt penalized missing secondary frameworks/years without crediting transferable backend/DB/cloud skills.
