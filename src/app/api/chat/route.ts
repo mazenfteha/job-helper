@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { buildChatSystemInstruction } from "@/lib/ai/prompts/chat";
-import { streamChat } from "@/lib/ai/stream";
+import { createSseStream } from "@/lib/ai/stream";
+import { runToolLoop } from "@/lib/ai/toolLoop";
 
 const chatMessageSchema = z.object({
   role: z.enum(["user", "model"]),
@@ -30,11 +31,20 @@ export async function POST(request: NextRequest) {
     }
 
     const systemInstruction = buildChatSystemInstruction(parsed.data.jobText);
-    const stream = await streamChat(
+
+    // Run the manual tool-calling loop, then emit the final text over our
+    // existing SSE stream format so the Chat UI handles it seamlessly.
+    const answerText = await runToolLoop(
       systemInstruction,
       parsed.data.messages,
-      request.signal
+      { signal: request.signal }
     );
+
+    async function* singleChunk() {
+      yield { text: answerText };
+    }
+
+    const stream = createSseStream(singleChunk(), request.signal);
 
     return new Response(stream, {
       headers: {

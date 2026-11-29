@@ -44,8 +44,8 @@ Mark each when done. Do them in this order.
 - [x] 1. Model call with a system prompt (CV and instructions in the prompt)
 - [x] 2. Streaming chat (server-sent events to the browser)
 - [x] 3. Structured output (match analysis as JSON, validated with Zod, one retry)
-- [ ] 4. Evals (15 to 20 real job postings with expected results, a script that prints pass rate)
-- [ ] 5. Tool calling (`save_job`, `search_saved_jobs`, loop written by me, max iterations)
+- [x] 4. Evals (15 to 20 real job postings with expected results, a script that prints pass rate)
+- [x] 5. Tool calling (`save_job`, `search_saved_jobs`, loop written by me, max iterations)
 - [ ] 6. Cost and failure safeguards (timeout, one retry, log tokens and cost per request)
 
 Out of scope for now: RAG, MCP servers, multi-agent setups, durable workflows, fine-tuning, authentication, deployment.
